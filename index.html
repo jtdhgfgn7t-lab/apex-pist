@@ -64,6 +64,8 @@ body.touch #dash{bottom:max(8px,env(safe-area-inset-bottom));transform:translate
 @media (max-height:430px){#minimap{width:112px;height:112px}#lapTime{font-size:24px}#timing{min-width:160px;padding:6px 10px}.pedal{height:124px}#spd{font-size:38px}}
 #posBox{position:absolute;top:max(10px,env(safe-area-inset-top));right:calc(max(12px,env(safe-area-inset-right)) + 160px);padding:6px 12px 8px;min-width:150px;font-variant-numeric:tabular-nums}
 #pos{font:900 italic 28px/1 'Titillium Web'}#rlap{font-size:12px;color:#bbb;letter-spacing:.05em;margin:2px 0 3px}#gapA,#gapB{font-size:12px;white-space:nowrap}#gapA{color:#ff8a80}#gapB{color:#8fe3a6}
+#towHud{position:absolute;top:calc(max(10px,env(safe-area-inset-top)) + 4px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:4px 10px;border-radius:6px;background:rgba(10,40,70,.82);border:1px solid #3aa0ff;color:#bfe3ff;font:900 italic 13px 'Titillium Web';opacity:0;transition:opacity .2s;pointer-events:none}#towHud.on{opacity:1}#towHud i{width:70px;height:6px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}#towHud b{display:block;height:100%;width:100%;background:#3aa0ff;transform-origin:left;transform:scaleX(0)}
+.towsl{margin-top:8px}.towsl label{min-width:250px}.towsl input{flex:1;max-width:320px;height:44px;accent-color:var(--red)}
 #lights{position:absolute;top:30%;left:50%;transform:translate(-50%,-50%);display:none;gap:10px;padding:12px 16px;background:#0b0b0c;border-radius:10px;border:2px solid #222}
 #lights.on{display:flex}#lights b{width:34px;height:34px;border-radius:50%;background:#2a0a0a;box-shadow:inset 0 0 6px #000}
 #lights.n1 b:nth-child(-n+1),#lights.n2 b:nth-child(-n+2),#lights.n3 b:nth-child(-n+3),#lights.n4 b:nth-child(-n+4),#lights.n5 b:nth-child(-n+5){background:#ff1a0a;box-shadow:0 0 18px #ff2a0a}
@@ -113,6 +115,7 @@ body.btnsteer #steerZone,body.btnsteer .hint{display:none}
     <div class="rows"><span>Son</span><b id="last">–:––.–––</b><span>En iyi</span><b id="best">–:––.–––</b></div><div id="inv">TUR GEÇERSİZ</div></div>
   <canvas id="minimap" width="300" height="300"></canvas>
   <div id="posBox" class="panel"><div id="pos">P1 / 8</div><div id="rlap">TUR 1 / 3</div><div id="gapA"></div><div id="gapB"></div></div>
+  <div id="towHud"><span>🌬 HAVA KORİDORU</span><i><b id="towBar"></b></i></div>
   <div id="lights"><b></b><b></b><b></b><b></b><b></b></div>
   <div id="btns"><button id="pauseBtn" aria-label="Duraklat">⏸</button><button id="camBtn">🎥</button><button id="resetBtn" aria-label="Piste dön">↺</button><button id="sndBtn" aria-label="Ses">🔊</button><button id="perfBtn" aria-label="Performans">📊</button><button id="tyreBtn" aria-label="Lastikler">🛞</button></div>
   <div id="tyreHud" class="panel"></div>
@@ -181,6 +184,12 @@ body.btnsteer #steerZone,body.btnsteer .hint{display:none}
     <span style="width:10px"></span><button class="opt" data-k="wear" data-v="kapali">Aşınma yok</button><button class="opt" data-k="wear" data-v="normal">Aşınma normal</button><button class="opt" data-k="wear" data-v="yuksek">Aşınma yüksek</button></div>
   <div class="row tyrerow" style="margin-top:8px"><button class="opt" data-k="night" data-v="false">Gündüz</button><button class="opt" data-k="night" data-v="true">Gece yarışı</button>
     <span style="width:10px"></span><button class="opt" data-k="dmg" data-v="true">Hasar açık</button><button class="opt" data-k="dmg" data-v="false">Hasar kapalı</button></div>
+  <h2 class="tyrerow">HAVA KORİDORU (SLIPSTREAM)</h2>
+  <div class="row tyrerow"><button class="opt" data-k="towOn" data-v="true">Açık</button><button class="opt" data-k="towOn" data-v="false">Kapalı</button><span style="width:10px"></span><button class="opt" data-k="towMode" data-v="tam">Mesafeye girince tam etki</button><button class="opt" data-k="towMode" data-v="kademeli">Yaklaştıkça artar</button></div>
+  <div class="row tyrerow towsl"><label for="towR">Başlama mesafesi: <b id="towRV">60 m</b></label><input id="towR" type="range" min="10" max="150" step="5" value="60"></div>
+  <div class="row tyrerow towsl"><label for="towK">Hava direnci azalması (max hız): <b id="towKV">%40</b></label><input id="towK" type="range" min="0" max="70" step="5" value="40"></div>
+  <div class="row tyrerow towsl"><label for="towP">Ekstra ivme (motor gücü): <b id="towPV">+%5</b></label><input id="towP" type="range" min="0" max="30" step="1" value="5"></div>
+  <p class="note tyrerow">Önündeki aracın bu mesafe kadar arkasına girdiğin an hava direncin düşer (son hız artar) ve motor gücün artar (daha hızlı ivmelenirsin). Ekranın üstünde mavi "HAVA KORİDORU" yazısı çıkar. Rakipler de aynı ayarla yararlanır; online yarışta oda sahibinin ayarı geçerli.</p>
   <h2>GRAFİK</h2>
   <div class="row"><button class="opt" data-k="gfx" data-v="yuksek">Yüksek</button><button class="opt" data-k="gfx" data-v="dengeli">Dengeli</button><button class="opt" data-k="gfx" data-v="performans">Performans</button></div>
   <div class="row" style="margin-top:8px"><button class="opt" data-k="fps" data-v="60">Kare hızı: 60 sabit</button><button class="opt" data-k="fps" data-v="max">Kare hızı: ekranın en yükseği (120 Hz)</button></div>
@@ -651,7 +660,10 @@ function applyCloudKey(k,v){
   if(k==='apex_set'&&v&&!CR&&!NET.racing&&!(running&&!paused)){Object.assign(settings,v);applyGfx();$('camBtn').textContent='🎥 '+camNames[settings.cam];$('sndBtn').textContent=settings.sound?'🔊':'🔇';}
   else if(k==='apex_career'){CAR=v;if(!$('career').classList.contains('hide'))renderCareer();}
   else if(k===keyOf()&&!(lap&&lap.started)){best=v;if(best&&best.splits)best.splitsArr=Float32Array.from(best.splits);$('best').textContent=best?fmt(best.time):'–:––.–––';}}
-const settings=Object.assign({car:'f1',track:'ita',abs:true,tc:true,assist:true,ctrl:'touch',tiltInv:false,sound:true,cam:0,gfx:'yuksek',mode:'race',laps:'5',diff:'orta',wear:'normal',comp:'M',night:false,field:12,quali:'none',steerSens:1,dmg:true,fps:'60'},store.get('apex_set',{}));if(settings.ctrl==='tilt')settings.ctrl='touch';
+// hava koridoru: R = etkinin başladığı mesafe (m), k = hava direnci azalması (max hız), p = ekstra motor gücü (ivme), W = yanal genişlik (m)
+const towClamp=(v,a,b,d)=>{v=+v;return isFinite(v)?Math.max(a,Math.min(b,v)):d;};
+function towCfg(){const k=towClamp(settings.towK,0,70,40)/100,p=towClamp(settings.towP,0,30,5)/100;return {on:settings.towOn!==false&&(k>0||p>0),R:towClamp(settings.towR,10,150,60),k,p,W:3,full:settings.towMode!=='kademeli'};}
+const settings=Object.assign({towOn:true,towR:60,towK:40,towP:5,towMode:'tam',car:'f1',track:'ita',abs:true,tc:true,assist:true,ctrl:'touch',tiltInv:false,sound:true,cam:0,gfx:'yuksek',mode:'race',laps:'5',diff:'orta',wear:'normal',comp:'M',night:false,field:12,quali:'none',steerSens:1,dmg:true,fps:'60'},store.get('apex_set',{}));if(settings.ctrl==='tilt')settings.ctrl='touch';
 let CRbak=null,CR=false,CAR=store.get('apex_career',null);let NETbak=null;function saveSettings(){store.set('apex_set',Object.assign({},settings,CRbak||{},NETbak||{}));}
 const fmt=t=>{if(!isFinite(t)||t<=0)return '–:––.–––';const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(3)};
 
@@ -1073,8 +1085,8 @@ function carStep(c,dt){
   else if(ao<=hw+1.5&&T.kerb[bi]){surf.mu=0.93;surf.roll=0.01;surf.visc=0;}
   else{surf.mu=0.55;surf.roll=0.06;surf.visc=0.035;}
   surf.mu*=tyreGrip(c)*dmgGrip(c);if(c.punct)surf.roll+=0.02; // patlak lastikle yavaş da olsa pite topallayarak gidebilsin
-  {const dm=c.dmg;surf.dF=dm.F;surf.dR=dm.R;surf.pull=dm.S*dm.Sd;surf.pwr=1-0.04*dm.S;}
-  surf.drag=1-0.3*(c.tow||0); // rüzgâr tüneli etkisi: AI karesinde bir kez hesaplanır
+  {const dm=c.dmg;surf.dF=dm.F;surf.dR=dm.R;surf.pull=dm.S*dm.Sd;surf.pwr=(1-0.04*dm.S)*(1+(c.towP||0)*(c.tow||0));}
+  surf.drag=1-(c.towK??0.3)*(c.tow||0); // rüzgâr tüneli etkisi: AI karesinde bir kez hesaplanır
   if(settings.mode==='race'&&!Q&&race.state==='go'&&!c.finished)trackLimits(c,ao>hw+1.5+def.halfW&&!pitSide,dt);
   if(c.isPlayer&&!c.ai&&(settings.mode!=='race'||Q)){if(ao>hw+1.5+def.halfW&&!pitSide){lap.offT+=dt;if(lap.offT>0.25&&lap.started&&lap.valid){lap.valid=false;flash('PİST LİMİTİ · tur silindi');}}else lap.offT=0;}
   // girdiler: pit limitörü + kutuda durma
@@ -1184,7 +1196,8 @@ function physStep(dt){
   tick++;
   if(doAI){ // komşu bilgisi karede bir kez: yanal konum + rüzgâr tüneli (önceden her fizik adımında araç×araç hesaplanıyordu)
     for(const c of active)c._lat=lateralOf(c);
-    for(const c of active){let tw=0;if(c.C.vx>25)for(const o of active){if(o===c)continue;const gp=dIdx(c.P.idx,o.P.idx)*2.5;if(gp<=3||gp>40)continue;if(Math.abs(o._lat-c._lat)<2.6){const f=1-gp/40;if(f>tw)tw=f;}}c.tow=tw;}}
+    const TW=towCfg();
+    for(const c of active){let tw=0;if(TW.on&&c.C.vx>15)for(const o of active){if(o===c||o.inLane)continue;const gp=dIdx(c.P.idx,o.P.idx)*2.5;if(gp<=2.5||gp>TW.R)continue;const dl=Math.abs(o._lat-c._lat);if(dl<TW.W){const f=(TW.full?1:Math.pow(1-gp/TW.R,0.6))*(dl<TW.W*0.6?1:1-(dl-TW.W*0.6)/(TW.W*0.4));if(f>tw)tw=f;}}c.tow=tw;c.towK=TW.k;c.towP=TW.p;}}
   for(const c of active){if(c.net){netStep(c,dt);continue;}if(c.ai){if(doAI)aiDrive(c,1/60);if(c.isPlayer||((tick+c.boxNo)&1)===0)carStep(c,c.isPlayer?dt:dt*2);}else{Object.assign(c.inp,inp);carStep(c,dt);}}
   if(active.length>1&&(tick&1)===0)collide(); // 120 Hz yeterli
   if(Q&&!Q.over)qualiTick(dt);
@@ -1371,6 +1384,7 @@ function updateAudio(){if(!eng)return;const t=AC.currentTime,on=running&&!paused
 const hud={spd:$('spd'),gear:$('gear'),rpm:$('rpmBar'),lt:$('lapTime'),dl:$('delta'),lapN:$('lapN'),inv:$('inv'),fps:$('fps'),thr:$('thrBar'),brk:$('brkBar'),pos:$('pos'),rlap:$('rlap'),gA:$('gapA'),gB:$('gapB'),tyC:$('tyC'),tyW:$('tyW'),pitHint:$('pitHint'),dmgBox:$('dmgBox'),dmF:$('dmF'),dmS:$('dmS'),dmR:$('dmR'),dmgP:$('dmgP')};
 let lastHud={};const setT=(k,v)=>{if(lastHud[k]!==v){lastHud[k]=v;hud[k].textContent=v;}};
 function updateHud(){
+  {const t=(player&&!player.ai&&race.state==='go'&&!player.inLane)?(player.tow||0):0,on=t>0.08;const el=$('towHud');if(el._on!==on){el._on=on;el.classList.toggle('on',on);}if(on)$('towBar').style.transform='scaleX('+t.toFixed(2)+')';}
   setT('spd',String(Math.round(Math.abs(C.vx)*3.6)));setT('gear',C.gear<0?'R':race.state!=='go'&&Math.abs(C.vx)<0.5?'N':String(C.gear));
   const rr=(C.rpm-carDef.rpmIdle)/(carDef.rpmMax-carDef.rpmIdle);hud.rpm.style.transform=`scaleX(${Math.max(0.02,Math.min(1,rr)).toFixed(3)})`;hud.rpm.style.background=rr>0.92?'#e10600':rr>0.8?'#ffb000':'#38d26b';
   hud.thr.style.transform=`scaleY(${inp.thr.toFixed(2)})`;hud.brk.style.transform=`scaleY(${inp.brk.toFixed(2)})`;hud.brk.style.background=C.lockF?'#ffffff':'#e10600';
@@ -1616,7 +1630,7 @@ function netPresence(extra){if(!NET.r)return;
   const p={nm:netName(),ph:NET.racing?'race':'lobby',h:NET.host?1:0};
   if(NET.host)p.cfg=NETbak&&NET.racing?NET.cfgLive:netMyCfg();
   Object.assign(p,extra||{});NET.r.presence(p).catch(()=>{});}
-function netMyCfg(){return {trk:settings.track,car:settings.car,laps:String(settings.laps),night:!!settings.night,dmg:!!settings.dmg,wear:settings.wear,go:NET.goN,rnd:NET.rnd,grid:NET.hostGrid};}
+function netMyCfg(){const tc=towCfg();return {tow:{on:settings.towOn!==false,R:tc.R,k:Math.round(tc.k*100),p:Math.round(tc.p*100),m:tc.full?'tam':'kademeli'},trk:settings.track,car:settings.car,laps:String(settings.laps),night:!!settings.night,dmg:!!settings.dmg,wear:settings.wear,go:NET.goN,rnd:NET.rnd,grid:NET.hostGrid};}
 function netHostPeer(){return NET.peers.find(p=>p.kind==='viewer'&&p.presence&&p.presence.h===1&&!(p.isMe&&p.sameTab));}
 function netCfg(){if(NET.host)return NET.racing&&NET.cfgLive?NET.cfgLive:netMyCfg();const h=netHostPeer();const c=h&&h.presence.cfg;return c&&typeof c==='object'?c:null;}
 function netCode(){const a='abcdefghjkmnpqrstuvwxyz23456789';let s='';for(let i=0;i<4;i++)s+=a[Math.floor(Math.random()*a.length)];return s;}
@@ -1644,10 +1658,11 @@ function netCheckGo(){const cfg=netCfg();if(!cfg||!cfg.go||cfg.go===NET.lastGo)r
   if(NET.racing||CR)return;const g=Array.isArray(cfg.grid)?cfg.grid:[];if(!g.some(e=>e&&e.p===NET.me))return;netBeginRace(cfg);}
 function netBeginRace(cfg){
   if(NETbak)Object.assign(settings,NETbak);
-  NETbak={mode:settings.mode,track:settings.track,car:settings.car,laps:settings.laps,night:settings.night,dmg:settings.dmg,wear:settings.wear,quali:settings.quali};
+  NETbak={towOn:settings.towOn,towR:settings.towR,towK:settings.towK,towP:settings.towP,towMode:settings.towMode,mode:settings.mode,track:settings.track,car:settings.car,laps:settings.laps,night:settings.night,dmg:settings.dmg,wear:settings.wear,quali:settings.quali};
   const trk=TRACKS.some(t=>t.id===cfg.trk)?cfg.trk:settings.track;
   Object.assign(settings,{mode:'race',track:trk,car:cfg.car==='gt3'?'gt3':'f1',laps:['3','5','10'].includes(String(cfg.laps))?String(cfg.laps):'5',
     night:cfg.night===true,dmg:cfg.dmg!==false,wear:['kapali','normal','yuksek'].includes(cfg.wear)?cfg.wear:'normal',quali:'none'});
+  {const t=cfg.tow&&typeof cfg.tow==='object'?cfg.tow:{};Object.assign(settings,{towOn:t.on!==false,towR:towClamp(t.R,10,150,60),towK:towClamp(t.k,0,70,40),towP:towClamp(t.p,0,30,5),towMode:t.m==='kademeli'?'kademeli':'tam'});}
   NET.grid=cfg.grid.filter(e=>e&&typeof e.p==='string').slice(0,20).map(e=>({p:e.p,n:netClean(e.n)||'Pilot'}));
   NET.rnd=Math.max(0,Math.min(1,netNum(cfg.rnd,0.5)));NET.cfgLive=NET.host?netMyCfg():null;NET.racing=true;NET.resDirty=false;
   netPresence({s:null});netLobbyPresence();
@@ -1709,7 +1724,7 @@ function renderNet(){
     if(NET.host){const n=ppl.filter(p=>(p.presence&&p.presence.ph||'lobby')==='lobby').length;
       h+=`<p class="note" style="margin:0 0 8px">Pisti, aracı, tur sayısını ve lastik/hasar ayarlarını aşağıdan sen seçiyorsun. Herkes aynı araçla yarışır.</p>
       <div class="row"><button class="nbtn" id="netStart"${n<1?' disabled':''}>YARIŞI BAŞLAT · ${n} pilot</button><button class="nbtn sec" id="netLeave">ODADAN ÇIK</button></div>`;}
-    else{h+=cfg?`<p style="margin:0 0 8px;color:#ccc">${netEsc(trackName(cfg.trk))} · ${cfg.car==='gt3'?'GT3':'F1'} · ${netEsc(String(netNum(cfg.laps,5)))} tur${cfg.night===true?' · gece':''}<br><small style="color:#999">Oda sahibi başlatınca yarış otomatik açılır.</small></p>`:'<p class="note">Oda sahibi bekleniyor…</p>';
+    else{h+=cfg?`<p style="margin:0 0 8px;color:#ccc">${netEsc(trackName(cfg.trk))} · ${cfg.car==='gt3'?'GT3':'F1'} · ${netEsc(String(netNum(cfg.laps,5)))} tur${cfg.night===true?' · gece':''}${cfg.tow&&typeof cfg.tow==='object'?(cfg.tow.on===false?' · hava koridoru kapalı':' · hava koridoru '+towClamp(cfg.tow.R,10,150,60)+' m, %'+towClamp(cfg.tow.k,0,70,40)+' direnç, +%'+towClamp(cfg.tow.p,0,30,5)+' güç'):''}<br><small style="color:#999">Oda sahibi başlatınca yarış otomatik açılır.</small></p>`:'<p class="note">Oda sahibi bekleniyor…</p>';
       h+='<div class="row"><button class="nbtn sec" id="netLeave">ODADAN ÇIK</button></div>';}
   }
   if(NET.err)h+=`<p class="netwarn" style="margin-top:8px">${netEsc(NET.err)}</p>`;
@@ -1728,11 +1743,13 @@ $('netCode').addEventListener('keydown',e=>{if(e.key==='Enter'){NET.err='';netJo
 function renderMenu(){
   $('tracks').innerHTML=TRACKS.map(t=>{const b=store.get(`apex_best_${t.id}_${settings.car}`,null);return `<button class="trk${t.id===settings.track?' on':''}" data-id="${t.id}"><b>${t.name}</b><span>${t.country} · ${(t.len/1000).toFixed(3)} km</span><em>${b?fmt(b.time):''}</em></button>`;}).join('');
   document.querySelectorAll('.opt').forEach(el=>{el.classList.toggle('on',String(settings[el.dataset.k])===el.dataset.v);});
-  $('ctrlRow').style.display=isTouch?'flex':'none';$('fieldV').textContent=fieldSize()+' araç';$('field').value=fieldSize();$('sens').value=settings.steerSens||1;$('sensV').textContent=(+settings.steerSens||1).toFixed(1)+'×';
+  $('ctrlRow').style.display=isTouch?'flex':'none';$('fieldV').textContent=fieldSize()+' araç';$('field').value=fieldSize();$('sens').value=settings.steerSens||1;$('sensV').textContent=(+settings.steerSens||1).toFixed(1)+'×';towUI();
   $('raceOpts').style.display=$('qRow').style.display=$('fieldRow').style.display=settings.mode==='race'?'flex':'none';
   $('menu').classList.toggle('cm',settings.mode==='career'&&!CR);{const om=settings.mode==='online'&&!NET.racing;$('menu').classList.toggle('om',om);$('menu').classList.toggle('omg',om&&!!NET.r&&!NET.host);$('menu').classList.toggle('netr',NET.racing);}$('menu').classList.toggle('incr',!!CR);
   $('startBtn').textContent=settings.mode==='career'&&!CR?'KARİYER EKRANI':running&&!race.done?'DEVAM ET':'BAŞLA';cloudStatus(cloud.state);renderNet();if(NET.host&&NET.r&&!NET.racing){netPresence();netLobbyPresence();}
 }
+function towUI(){const c=towCfg();$('towR').value=c.R;$('towRV').textContent=c.R+' m';$('towK').value=Math.round(c.k*100);$('towKV').textContent='%'+Math.round(c.k*100);$('towP').value=Math.round(c.p*100);$('towPV').textContent='+%'+Math.round(c.p*100);}
+for(const id of ['towR','towK','towP'])$(id).addEventListener('input',e=>{settings[id]=+e.target.value;saveSettings();towUI();if(NET.host&&NET.r&&!NET.racing){clearTimeout(NET.twT);NET.twT=setTimeout(()=>netPresence(),250);}});
 $('sens').addEventListener('input',e=>{settings.steerSens=+e.target.value;saveSettings();$('sensV').textContent=settings.steerSens.toFixed(1)+'×';});
 $('field').addEventListener('input',e=>{settings.field=+e.target.value;saveSettings();$('fieldV').textContent=fieldSize()+' araç';});
 $('tracks').addEventListener('click',e=>{const b=e.target.closest('.trk');if(!b)return;settings.track=b.dataset.id;saveSettings();renderMenu();});
