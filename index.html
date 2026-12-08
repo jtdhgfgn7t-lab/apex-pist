@@ -64,6 +64,7 @@ body.touch #dash{bottom:max(8px,env(safe-area-inset-bottom));transform:translate
 @media (max-height:430px){#minimap{width:112px;height:112px}#lapTime{font-size:24px}#timing{min-width:160px;padding:6px 10px}.pedal{height:124px}#spd{font-size:38px}}
 #posBox{position:absolute;top:max(10px,env(safe-area-inset-top));right:calc(max(12px,env(safe-area-inset-right)) + 160px);padding:6px 12px 8px;min-width:150px;font-variant-numeric:tabular-nums}
 #pos{font:900 italic 28px/1 'Titillium Web'}#rlap{font-size:12px;color:#bbb;letter-spacing:.05em;margin:2px 0 3px}#gapA,#gapB{font-size:12px;white-space:nowrap}#gapA{color:#ff8a80}#gapB{color:#8fe3a6}
+#netHud{position:absolute;left:max(12px,env(safe-area-inset-left));bottom:calc(max(10px,env(safe-area-inset-bottom)) + 2px);font:700 12px 'Titillium Web';color:#9fd89f;background:rgba(0,0,0,.45);padding:2px 8px;border-radius:5px;pointer-events:none;display:none}#netHud.bad{color:#ffb000}#netHud.on{display:block}
 #towHud{position:absolute;top:calc(max(10px,env(safe-area-inset-top)) + 4px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:4px 10px;border-radius:6px;background:rgba(10,40,70,.82);border:1px solid #3aa0ff;color:#bfe3ff;font:900 italic 13px 'Titillium Web';opacity:0;transition:opacity .2s;pointer-events:none}#towHud.on{opacity:1}#towHud i{width:70px;height:6px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}#towHud b{display:block;height:100%;width:100%;background:#3aa0ff;transform-origin:left;transform:scaleX(0)}
 .towsl{margin-top:8px}.towsl label{min-width:250px}.towsl input{flex:1;max-width:320px;height:44px;accent-color:var(--red)}
 #lights{position:absolute;top:30%;left:50%;transform:translate(-50%,-50%);display:none;gap:10px;padding:12px 16px;background:#0b0b0c;border-radius:10px;border:2px solid #222}
@@ -115,6 +116,7 @@ body.btnsteer #steerZone,body.btnsteer .hint{display:none}
     <div class="rows"><span>Son</span><b id="last">–:––.–––</b><span>En iyi</span><b id="best">–:––.–––</b></div><div id="inv">TUR GEÇERSİZ</div></div>
   <canvas id="minimap" width="300" height="300"></canvas>
   <div id="posBox" class="panel"><div id="pos">P1 / 8</div><div id="rlap">TUR 1 / 3</div><div id="gapA"></div><div id="gapB"></div></div>
+  <div id="netHud"></div>
   <div id="towHud"><span>🌬 HAVA KORİDORU</span><i><b id="towBar"></b></i></div>
   <div id="lights"><b></b><b></b><b></b><b></b><b></b></div>
   <div id="btns"><button id="pauseBtn" aria-label="Duraklat">⏸</button><button id="camBtn">🎥</button><button id="resetBtn" aria-label="Piste dön">↺</button><button id="sndBtn" aria-label="Ses">🔊</button><button id="perfBtn" aria-label="Performans">📊</button><button id="tyreBtn" aria-label="Lastikler">🛞</button></div>
@@ -666,7 +668,7 @@ function applyCloudKey(k,v){
 // hava koridoru: R = etkinin başladığı mesafe (m), k = hava direnci azalması (max hız), p = ekstra motor gücü (ivme), W = yanal genişlik (m)
 const towClamp=(v,a,b,d)=>{v=+v;return isFinite(v)?Math.max(a,Math.min(b,v)):d;};
 function towCfg(){const k=towClamp(settings.towK,0,70,40)/100,p=towClamp(settings.towP,0,30,5)/100;return {on:settings.towOn!==false&&(k>0||p>0),R:towClamp(settings.towR,10,150,60),k,p,W:3,full:settings.towMode!=='kademeli'};}
-const settings=Object.assign({towOn:true,towR:60,towK:40,towP:5,towMode:'tam',car:'f1',track:'ita',abs:true,tc:true,assist:true,ctrl:'touch',tiltInv:false,sound:true,cam:0,gfx:'yuksek',mode:'race',laps:'5',diff:'orta',wear:'normal',comp:'M',night:false,field:12,quali:'none',steerSens:1,dmg:true,fps:'60'},store.get('apex_set',{}));if(settings.ctrl==='tilt')settings.ctrl='touch';
+const settings=Object.assign({netCol:'hayalet',towOn:true,towR:60,towK:40,towP:5,towMode:'tam',car:'f1',track:'ita',abs:true,tc:true,assist:true,ctrl:'touch',tiltInv:false,sound:true,cam:0,gfx:'yuksek',mode:'race',laps:'5',diff:'orta',wear:'normal',comp:'M',night:false,field:12,quali:'none',steerSens:1,dmg:true,fps:'60'},store.get('apex_set',{}));if(settings.ctrl==='tilt')settings.ctrl='touch';
 let CRbak=null,CR=false,CAR=store.get('apex_career',null);let NETbak=null;function saveSettings(){store.set('apex_set',Object.assign({},settings,CRbak||{},NETbak||{}));}
 const fmt=t=>{if(!isFinite(t)||t<=0)return '–:––.–––';const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(3)};
 
@@ -1195,7 +1197,9 @@ function carStep(c,dt){
 function collide(){
   const r=carDef.halfW+0.05,ofs=carDef.halfL*0.55;
   for(let a=0;a<active.length;a++)for(let b=a+1;b<active.length;b++){
-    const A=active[a],B=active[b];if(A.ghostT>0||B.ghostT>0)continue;const dx0=A.P.x-B.P.x,dz0=A.P.z-B.P.z;if(dx0*dx0+dz0*dz0>64)continue;
+    const A=active[a],B=active[b];if(A.ghostT>0||B.ghostT>0)continue;
+    if(A.net||B.net){if(A.net&&B.net)continue;if(settings.netCol!=='yumusak')continue;netSoftCollide(A.net?B:A,A.net?A:B,r,ofs);continue;} // online rakip: gecikmeli görüntüyle sert çarpışma yapma
+    const dx0=A.P.x-B.P.x,dz0=A.P.z-B.P.z;if(dx0*dx0+dz0*dz0>64)continue;
     let hit=false;
     for(const sa of [ofs,-ofs])for(const sb of [ofs,-ofs]){
       const ax=A.P.x+Math.cos(A.P.psi)*sa,az=A.P.z+Math.sin(A.P.psi)*sa,bx=B.P.x+Math.cos(B.P.psi)*sb,bz=B.P.z+Math.sin(B.P.psi)*sb;
@@ -1208,6 +1212,14 @@ function collide(){
       hit=true;}
   }
 }
+// Online yumuşak temas: rakibin şu anki tahmini yerini kullan (gecikmeyi telafi et), sadece kendi aracını yavaşça it, hasar verme.
+function netSoftCollide(L,R,r,ofs){const e=Math.min(0.4,R.nD||0.15),w=worldV(R,_wb),rx=R.P.x+w[0]*e,rz=R.P.z+w[1]*e;
+  const dx0=L.P.x-rx,dz0=L.P.z-rz;if(dx0*dx0+dz0*dz0>64)return;
+  for(const sa of [ofs,-ofs])for(const sb of [ofs,-ofs]){
+    const ax=L.P.x+Math.cos(L.P.psi)*sa,az=L.P.z+Math.sin(L.P.psi)*sa,bx=rx+Math.cos(R.P.psi)*sb,bz=rz+Math.sin(R.P.psi)*sb;
+    let dx=ax-bx,dz=az-bz,d=Math.hypot(dx,dz);if(d>=2*r||d<1e-4)continue;dx/=d;dz/=d;const pen=Math.min(0.03,(2*r-d)*0.5);
+    L.P.x+=dx*pen;L.P.z+=dz*pen;const wl=worldV(L,_wa),rel=(wl[0]-w[0])*dx+(wl[1]-w[1])*dz;
+    if(rel<0){const j=-rel*0.5;wl[0]+=dx*j;wl[1]+=dz*j;setV(L,wl);if(!L.ai)hitFlash=Math.max(hitFlash,Math.min(0.6,-rel/20));}}}
 const _wa=[0,0],_wb=[0,0];function worldV(c,o){const cs=Math.cos(c.P.psi),sn=Math.sin(c.P.psi);o[0]=c.C.vx*cs-c.C.vy*sn;o[1]=c.C.vx*sn+c.C.vy*cs;return o;}
 function setV(c,w){const cs=Math.cos(c.P.psi),sn=Math.sin(c.P.psi);c.C.vx=w[0]*cs+w[1]*sn;c.C.vy=-w[0]*sn+w[1]*cs;}
 // ---------- HASAR ----------
@@ -1676,7 +1688,7 @@ function netPresence(extra){if(!NET.r)return;
   const p={nm:netName(),ph:NET.racing?'race':'lobby',h:NET.host?1:0};
   if(NET.host)p.cfg=NETbak&&NET.racing?NET.cfgLive:netMyCfg();
   Object.assign(p,extra||{});NET.r.presence(p).catch(()=>{});}
-function netMyCfg(){const tc=towCfg();return {tow:{on:settings.towOn!==false,R:tc.R,k:Math.round(tc.k*100),p:Math.round(tc.p*100),m:tc.full?'tam':'kademeli'},trk:settings.track,car:settings.car,laps:String(settings.laps),night:!!settings.night,dmg:!!settings.dmg,wear:settings.wear,go:NET.goN,rnd:NET.rnd,grid:NET.hostGrid};}
+function netMyCfg(){const tc=towCfg();return {col:settings.netCol==='yumusak'?'yumusak':'hayalet',tow:{on:settings.towOn!==false,R:tc.R,k:Math.round(tc.k*100),p:Math.round(tc.p*100),m:tc.full?'tam':'kademeli'},trk:settings.track,car:settings.car,laps:String(settings.laps),night:!!settings.night,dmg:!!settings.dmg,wear:settings.wear,go:NET.goN,rnd:NET.rnd,grid:NET.hostGrid};}
 function netHostPeer(){return NET.peers.find(p=>p.kind==='viewer'&&p.presence&&p.presence.h===1&&!(p.isMe&&p.sameTab));}
 function netCfg(){if(NET.host)return NET.racing&&NET.cfgLive?NET.cfgLive:netMyCfg();const h=netHostPeer();const c=h&&h.presence.cfg;return c&&typeof c==='object'?c:null;}
 function netCode(){const a='abcdefghjkmnpqrstuvwxyz23456789';let s='';for(let i=0;i<4;i++)s+=a[Math.floor(Math.random()*a.length)];return s;}
@@ -1704,10 +1716,10 @@ function netCheckGo(){const cfg=netCfg();if(!cfg||!cfg.go||cfg.go===NET.lastGo)r
   if(NET.racing||CR)return;const g=Array.isArray(cfg.grid)?cfg.grid:[];if(!g.some(e=>e&&e.p===NET.me))return;netBeginRace(cfg);}
 function netBeginRace(cfg){
   if(NETbak)Object.assign(settings,NETbak);
-  NETbak={towOn:settings.towOn,towR:settings.towR,towK:settings.towK,towP:settings.towP,towMode:settings.towMode,mode:settings.mode,track:settings.track,car:settings.car,laps:settings.laps,night:settings.night,dmg:settings.dmg,wear:settings.wear,quali:settings.quali};
+  NETbak={netCol:settings.netCol,towOn:settings.towOn,towR:settings.towR,towK:settings.towK,towP:settings.towP,towMode:settings.towMode,mode:settings.mode,track:settings.track,car:settings.car,laps:settings.laps,night:settings.night,dmg:settings.dmg,wear:settings.wear,quali:settings.quali};
   const trk=TRACKS.some(t=>t.id===cfg.trk)?cfg.trk:settings.track;
   Object.assign(settings,{mode:'race',track:trk,car:cfg.car==='gt3'?'gt3':'f1',laps:['3','5','10'].includes(String(cfg.laps))?String(cfg.laps):'5',
-    night:cfg.night===true,dmg:cfg.dmg!==false,wear:['kapali','normal','yuksek'].includes(cfg.wear)?cfg.wear:'normal',quali:'none'});
+    night:cfg.night===true,dmg:cfg.dmg!==false,wear:['kapali','normal','yuksek'].includes(cfg.wear)?cfg.wear:'normal',quali:'none',netCol:cfg.col==='yumusak'?'yumusak':'hayalet'});
   {const t=cfg.tow&&typeof cfg.tow==='object'?cfg.tow:{};Object.assign(settings,{towOn:t.on!==false,towR:towClamp(t.R,10,150,60),towK:towClamp(t.k,0,70,40),towP:towClamp(t.p,0,30,5),towMode:t.m==='kademeli'?'kademeli':'tam'});}
   NET.grid=cfg.grid.filter(e=>e&&typeof e.p==='string').slice(0,20).map(e=>({p:e.p,n:netClean(e.n)||'Pilot'}));
   NET.rnd=Math.max(0,Math.min(1,netNum(cfg.rnd,0.5)));NET.cfgLive=NET.host?netMyCfg():null;NET.racing=true;NET.resDirty=false;
@@ -1734,14 +1746,15 @@ function netOnPeers(){
 // Her paket gönderenin saatini taşır; paketlerin geliş aralığı ne kadar düzensizse araç o kadar geriden (0,1–0,4 sn) ama akıcı çizilir.
 function netPush(c,s){const now=performance.now()/1000,st=s.length>13?s[13]:0,b=c.nb||(c.nb=[]);let lt;
   if(st>0){const d=now-st;if(c.nOff==null||d<c.nOff)c.nOff=d;else c.nOff+=Math.min(0.002,(d-c.nOff)*0.02);
-    const j=Math.min(0.6,d-c.nOff);c.nJit=c.nJit==null?j:c.nJit*0.92+j*0.08;lt=st+c.nOff;}
+    const j=Math.min(2,d-c.nOff),js=c.nJs||(c.nJs=[]);js.push(j);if(js.length>60)js.shift();
+    const so=js.slice().sort((x,y)=>x-y);c.nJit=so[Math.floor(so.length*0.95)];lt=st+c.nOff;} // son 60 paketin %95'inin geç kalma süresi
   else lt=now;
   if(b.length&&lt<=b[b.length-1].t+0.001)return; // eski ya da sırası karışmış paket
   b.push({t:lt,x:s[0],z:s[1],psi:s[2],vx:s[3],vz:s[4]});if(b.length>40)b.shift();}
 function netSample(c,now){const b=c.nb;if(!b||!b.length)return null;
-  const want=Math.max(0.1,Math.min(0.4,0.09+(c.nJit||0.05)*1.6));c.nD=c.nD==null?want:c.nD+(want-c.nD)*0.01;
+  const want=Math.max(0.1,Math.min(1.2,0.07+(c.nJit==null?0.1:c.nJit)));c.nD=c.nD==null?want:c.nD+(want-c.nD)*(want>c.nD?0.05:0.004); // gecikme artınca hızlı, azalınca yavaş uyum
   const rt=now-c.nD;let i=b.length-1;const L=b[i];
-  if(rt>=L.t){const e=Math.min(0.6,rt-L.t);return {x:L.x+L.vx*e,z:L.z+L.vz*e,psi:L.psi,vx:L.vx,vz:L.vz};} // veri gecikti: kısa süre tahminle devam
+  if(rt>=L.t){const e=Math.min(1,rt-L.t);return {x:L.x+L.vx*e,z:L.z+L.vz*e,psi:L.psi,vx:L.vx,vz:L.vz};} // veri gecikti: kısa süre tahminle devam
   while(i>0&&b[i-1].t>rt)i--;if(i===0)return b[0];
   const a=b[i-1],q=b[i],h=Math.max(0.001,q.t-a.t),u=(rt-a.t)/h,u2=u*u,u3=u2*u;
   const h00=2*u3-3*u2+1,h10=u3-2*u2+u,h01=-2*u3+3*u2,h11=u3-u2;
@@ -1759,8 +1772,13 @@ function netTick(now){if(!NET.r||!player)return;
   if(now-NET.sendT>=50){NET.sendT=now;const w=worldV(player,_wn),r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;
     NET.r.presence({ph:'race',s:[r2(P.x),r2(P.z),r3(P.psi),r2(w[0]),r2(w[1]),P.idx,player.lapCount,player.finished?1:0,r3(player.finishT||0),player.penalty||0,player.stops||0,r2(player.C.delta||0),(player.inp.brk>0.2||player.C.lockF)?1:0,r3(now/1000)]}).catch(()=>{});}
   for(const c of cars)if(c.net&&c.gone)c.mesh.visible=false;
+  if(now-(NET.hudT||0)>500){NET.hudT=now;const el=$('netHud'),rc=cars.filter(c=>c.net&&!c.gone&&c.nb&&c.nb.length);
+    if(!rc.length){el.classList.remove('on');}else{const nowS=now/1000;let d=0,rate=0,stale=0;
+      for(const c of rc){d=Math.max(d,c.nD||0);const b=c.nb;rate+=b.filter(q=>q.t>b[b.length-1].t-2).length/2;stale=Math.max(stale,nowS-(c.nsT/1000));}
+      rate/=rc.length;const bad=d>0.3||rate<12||stale>0.6;el.className='on'+(bad?' bad':'');
+      el.textContent=(bad?'📶 Bağlantı zayıf':'📶 Bağlantı iyi')+' · rakip '+Math.round(d*1000)+' ms geriden · '+Math.round(rate)+' güncelleme/sn'+(settings.netCol==='yumusak'?' · yumuşak temas':' · hayalet');}}
   if(race.done&&NET.resDirty&&now-NET.resT>600){NET.resT=now;NET.resDirty=false;finishRace();}}
-function netBackToLobby(){if(NETbak)Object.assign(settings,NETbak);NETbak=null;NET.racing=false;NET.cfgLive=null;running=false;paused=true;loaded='';
+function netBackToLobby(){$('netHud').classList.remove('on');if(NETbak)Object.assign(settings,NETbak);NETbak=null;NET.racing=false;NET.cfgLive=null;running=false;paused=true;loaded='';
   $('hudWrap').classList.add('hide');$('results').classList.add('hide');$('pitBox').classList.add('hide');
   netPresence({s:null});netLobbyPresence();openMenu();}
 function renderNetSoon(){if(NET.rTimer)return;const wait=Math.max(0,400-(performance.now()-NET.rT));NET.rTimer=setTimeout(()=>{NET.rTimer=0;renderNet();},wait);}
@@ -1785,8 +1803,9 @@ function renderNet(){
     h+='<div class="nlist">'+(ppl.length?ppl.map(p=>{const pr=p.presence||{};const me=p.isMe&&p.sameTab;return `<span class="${me?'me':''}">${pr.h===1?'👑 ':''}${netEsc(netClean(pr.nm)||'Pilot')}${me?' (sen)':''}${pr.ph==='race'?' · yarışta':''}${p.guest?' · davetli':''}</span>`;}).join(''):'<span>…</span>')+'</div>';
     if(NET.host){const n=ppl.filter(p=>(p.presence&&p.presence.ph||'lobby')==='lobby').length;
       h+=`<p class="note" style="margin:0 0 8px">Pisti, aracı, tur sayısını ve lastik/hasar ayarlarını aşağıdan sen seçiyorsun. Herkes aynı araçla yarışır.</p>
+      <div class="row" style="margin-bottom:8px"><span style="min-width:110px;color:#ccc">Araçlar arası temas</span><button class="opt${settings.netCol!=='yumusak'?' on':''}" data-netcol="hayalet">Hayalet (önerilen)</button><button class="opt${settings.netCol==='yumusak'?' on':''}" data-netcol="yumusak">Yumuşak temas</button></div>
       <div class="row"><button class="nbtn" id="netStart"${n<1?' disabled':''}>YARIŞI BAŞLAT · ${n} pilot</button><button class="nbtn sec" id="netLeave">ODADAN ÇIK</button></div>`;}
-    else{h+=cfg?`<p style="margin:0 0 8px;color:#ccc">${netEsc(trackName(cfg.trk))} · ${cfg.car==='gt3'?'GT3':'F1'} · ${netEsc(String(netNum(cfg.laps,5)))} tur${cfg.night===true?' · gece':''}${cfg.tow&&typeof cfg.tow==='object'?(cfg.tow.on===false?' · hava koridoru kapalı':' · hava koridoru '+towClamp(cfg.tow.R,10,150,60)+' m, %'+towClamp(cfg.tow.k,0,70,40)+' direnç, +%'+towClamp(cfg.tow.p,0,30,5)+' güç'):''}<br><small style="color:#999">Oda sahibi başlatınca yarış otomatik açılır.</small></p>`:'<p class="note">Oda sahibi bekleniyor…</p>';
+    else{h+=cfg?`<p style="margin:0 0 8px;color:#ccc">${netEsc(trackName(cfg.trk))} · ${cfg.car==='gt3'?'GT3':'F1'} · ${netEsc(String(netNum(cfg.laps,5)))} tur${cfg.night===true?' · gece':''}${cfg.col==='yumusak'?' · yumuşak temas':' · hayalet (temas yok)'}${cfg.tow&&typeof cfg.tow==='object'?(cfg.tow.on===false?' · hava koridoru kapalı':' · hava koridoru '+towClamp(cfg.tow.R,10,150,60)+' m, %'+towClamp(cfg.tow.k,0,70,40)+' direnç, +%'+towClamp(cfg.tow.p,0,30,5)+' güç'):''}<br><small style="color:#999">Oda sahibi başlatınca yarış otomatik açılır.</small></p>`:'<p class="note">Oda sahibi bekleniyor…</p>';
       h+='<div class="row"><button class="nbtn sec" id="netLeave">ODADAN ÇIK</button></div>';}
   }
   if(NET.err)h+=`<p class="netwarn" style="margin-top:8px">${netEsc(NET.err)}</p>`;
@@ -1795,6 +1814,7 @@ $('netBox').addEventListener('click',e=>{const b=e.target.closest('button');if(!
   if(b.id==='netCreate'){NET.err='';netJoin(netCode(),true);}
   else if(b.id==='netJoinBtn'){NET.err='';netJoin($('netCode').value,false);}
   else if(b.dataset.join){NET.err='';netJoin(b.dataset.join,false);}
+  else if(b.dataset.netcol){settings.netCol=b.dataset.netcol==='yumusak'?'yumusak':'hayalet';saveSettings();netPresence();renderNet();}
   else if(b.id==='netStart')netStart();
   else if(b.id==='netLeave'){NET.err='';netLeave();}
   else if(b.id==='netRetry'){NET.st='idle';renderNet();}});
