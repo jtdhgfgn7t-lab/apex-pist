@@ -1857,5 +1857,39 @@ renderMenu();setupRace();camInit=true;requestAnimationFrame(frame);cloudStatus('
 
 }
 </script>
+<script>
+/* Zoom kilidi + hep tam ekran */
+(function(){
+  const vp=document.querySelector('meta[name=viewport]');
+  const VP='width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover';
+  if(vp)vp.setAttribute('content',VP);
+  const stop=e=>{if(e.cancelable)e.preventDefault();};
+  // iOS Safari pinch-zoom
+  ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,stop,{passive:false}));
+  document.addEventListener('touchmove',e=>{if(e.scale!==undefined&&e.scale!==1)stop(e);},{passive:false});
+  // çift dokunma zoom'u
+  let lastT=0;
+  const isUI=el=>el&&el.closest&&el.closest('input,select,textarea,label,a,button,.opt,.trk');
+  document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastT<350&&!isUI(e.target))stop(e);lastT=n;},{passive:false});
+  document.addEventListener('dblclick',stop,{passive:false});
+  // Ctrl+tekerlek / Ctrl +/- zoom (masaüstü)
+  addEventListener('wheel',e=>{if(e.ctrlKey)stop(e);},{passive:false});
+  addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&['+','-','=','0'].includes(e.key))stop(e);});
+  // Zoom bir şekilde kaçarsa geri sıfırla
+  function unzoom(){const v=window.visualViewport;if(v&&v.scale>1.01&&vp){vp.setAttribute('content',VP.replace('initial-scale=1','initial-scale=0.999'));setTimeout(()=>vp.setAttribute('content',VP),30);}}
+  function refit(){try{vw=0;fitView();}catch(e){}}
+  if(window.visualViewport){visualViewport.addEventListener('resize',()=>{unzoom();refit();});visualViewport.addEventListener('scroll',()=>{if(visualViewport.offsetTop||visualViewport.offsetLeft)scrollTo(0,0);});}
+  // Hep tam ekran: oyun açıkken herhangi bir dokunuşta tam ekrana geri dön (online başlangıçta da)
+  const isTouchDev=('ontouchstart' in window)||navigator.maxTouchPoints>0;
+  function inRace(){const h=document.getElementById('hudWrap');return h&&!h.classList.contains('hide');}
+  function goFS(){const d=document.documentElement;if(!isTouchDev||document.fullscreenElement||document.webkitFullscreenElement)return;
+    const f=d.requestFullscreen||d.webkitRequestFullscreen;if(!f)return;
+    try{const r=f.call(d,{navigationUI:'hide'});if(r&&r.catch)r.catch(()=>{});}catch(e){}
+    try{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{});}catch(e){}}
+  document.addEventListener('pointerdown',()=>{if(inRace())goFS();},{capture:true,passive:true});
+  document.addEventListener('touchstart',()=>{if(inRace())goFS();},{capture:true,passive:true});
+  ['fullscreenchange','webkitfullscreenchange'].forEach(t=>document.addEventListener(t,()=>{scrollTo(0,0);refit();setTimeout(refit,250);}));
+})();
+</script>
 </body>
 </html>
